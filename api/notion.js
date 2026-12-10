@@ -95,7 +95,7 @@ function toProperties(book) {
   const text = value => value ? [{ text: { content: value } }] : [];
   const select = value => value ? { name: value } : null;
   
-  // 把文本状态转成数字存进 Notion
+  // 计算你的“阅读状态”数字
   let statusNumber = null;
   if (['0', '1', '2'].includes(book.status)) {
     statusNumber = parseInt(book.status, 10);
@@ -104,7 +104,7 @@ function toProperties(book) {
     if (match) {
       const current = Number(match[1]);
       const total = Number(match[2]);
-      if (total > 0) statusNumber = Math.round((current / total) * 100);
+      if (total > 0) statusNumber = Math.round((current / total) * 100); // 自动算百分比
     }
   }
 
