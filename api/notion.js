@@ -10,7 +10,7 @@ async function notion(path, method = 'GET', body) {
     method,
     headers: {
       Authorization: 'Bearer ' + process.env.NOTION_TOKEN,
-      'Notion-Version': '2022-06-28', // 改回稳定版本，兼容性更好
+      'Notion-Version': '2022-06-28',
       'Content-Type': 'application/json',
     },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -32,11 +32,15 @@ function readText(property) {
 
 function readBook(page) {
   const p = page.properties;
-  // 兼容读取数字或文本
   const statusProp = p['阅读状态'];
   let statusText = '';
-  if (statusProp?.type === 'number') statusText = String(statusProp.number ?? '');
-  else if (statusProp?.type === 'rich_text') statusText = readText(statusProp);
+  
+  // 兼容读取数字或文本
+  if (statusProp?.type === 'number') {
+    statusText = statusProp.number === null ? '' : String(statusProp.number);
+  } else if (statusProp?.type === 'rich_text') {
+    statusText = readText(statusProp);
+  }
 
   return {
     id: page.id,
@@ -49,15 +53,6 @@ function readBook(page) {
     review: readText(p['简评']),
     status: statusText,
   };
-}
-
-function validStatus(value) {
-  if (['0', '1', '2'].includes(value)) return true;
-  const match = /^(\d+)\s*\/\s*(\d+)$/.exec(value);
-  if (!match) return false;
-  const current = Number(match[1]);
-  const total = Number(match[2]);
-  return Number.isSafeInteger(current) && Number.isSafeInteger(total) && total > 0 && current <= total;
 }
 
 async function queryBooks(databaseId) {
@@ -94,10 +89,9 @@ function readInput(input) {
     platform: text('platform'),
     rating: text('rating'),
     review: text('review'),
-    status: text('status').replace(/／/g, '/'), // 处理全角斜杠
+    status: text('status').replace(/／/g, '/'),
   };
   if (!book.title) throw fail(400, '请填写书名。');
-  if (!validStatus(book.status)) throw fail(400, '阅读状态请输入 0、1、2 或当前页/总页数。');
   if (book.rating && !RATINGS.includes(book.rating)) throw fail(400, '不支持此评分。');
   return book;
 }
@@ -106,19 +100,30 @@ function toProperties(book) {
   const text = value => value ? [{ text: { content: value } }] : [];
   const select = value => value ? { name: value } : null;
   
-  // 重点：你 Notion 里是数字和文本混合，我们统一尝试写为 rich_text
-  // 如果报错，说明你在 Notion 里锁死了必须是 number，此时需要你统一改为文本
-  const properties = {
-    '书名': { title: text(book.title) },
+  // 计算要存入 Notion 数字字段的值
+  let statusNumber = null;
+  if (['0', '1', '2'].includes(book.status)) {
+    statusNumber = parseInt(book.status, 10);
+  } else {
+    // 如果是 123/345 格式，换算成百分比（比如 36）存入 Notion 数字字段
+    const match = /^(\d+)\s*\/\s*(\d+)$/.exec(book.status);
+    if (match) {
+      const current = Number(match[1]);
+      const total = Number(match[2]);
+      if (total > 0) statusNumber = Math.round((current / total) * 100);
+    }
+  }
+
+  return {
+    '书名': { rich_text: text(book.title) }, // 适配你的 rich_text 标题
     '作者': { rich_text: text(book.author) },
     '类型': { select: select(book.type) },
     '主题': { multi_select: book.topics.map(name => ({ name })) },
     '平台': { select: select(book.platform) },
     '评分': { select: select(book.rating) },
     '简评': { rich_text: text(book.review) },
-    '阅读状态': { rich_text: text(book.status) }, 
+    '阅读状态': { number: statusNumber }, // 适配你的 number 字段
   };
-  return properties;
 }
 
 module.exports = async function handler(req, res) {
