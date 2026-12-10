@@ -105,20 +105,30 @@ function toProperties(book) {
   const text = value => value ? [{ text: { content: value } }] : [];
   const select = value => value ? { name: value } : null;
   
-  // 统一写为 rich_text，兼容性好。如果你 Notion 里“阅读状态”是纯数字属性，后续可在 Notion 里改成文本
-  const properties = {
-    '书名': { title: text(book.title) },
+  // 计算阅读状态的数字 (兼容 0/1/2 或 123/345 这种进度)
+  let statusNumber = null;
+  if (['0', '1', '2'].includes(book.status)) {
+    statusNumber = parseInt(book.status, 10);
+  } else {
+    const match = /^(\d+)\s*\/\s*(\d+)$/.exec(book.status);
+    if (match) {
+      const current = Number(match[1]);
+      const total = Number(match[2]);
+      if (total > 0) statusNumber = Math.round((current / total) * 100); // 自动算百分比
+    }
+  }
+
+  return {
+    '书名': { rich_text: text(book.title) },        // 修正：适配你的文本(rich_text)书名
     '作者': { rich_text: text(book.author) },
     '类型': { select: select(book.type) },
     '主题': { multi_select: book.topics.map(name => ({ name })) },
     '平台': { select: select(book.platform) },
     '评分': { select: select(book.rating) },
     '简评': { rich_text: text(book.review) },
-    '阅读状态': { rich_text: text(book.status) }, 
+    '阅读状态': { number: statusNumber },           // 修正：适配你的数字(number)状态
   };
-  return properties;
 }
-
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET' && req.method !== 'POST') {
