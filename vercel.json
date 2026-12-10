@@ -1,4 +1,11 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null
+  "version": 2,
+  "builds": [
+    { "src": "api/notion.js", "use": "@vercel/node" },
+    { "src": "index.html", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/api/(.*)", "dest": "/api/notion.js" },
+    { "src": "/(.*)", "dest": "/index.html" }
+  ]
 }
