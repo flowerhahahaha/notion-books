@@ -129,6 +129,10 @@
       const [,current,total] = match.map(Number);
       if (total > 0 && current <= total) return {group:'active',label:'正在读',current,total,percent:Math.round(current/total*1000)/10};
     }
+    // 兼容数字形式的百分比 (如果数据库里存的是 36)
+    if (!isNaN(value) && Number(value) > 2) {
+      return { group: 'active', label: '正在读', percent: Number(value) };
+    }
     return {group:'unknown',label:'状态待检查'};
   };
   
@@ -144,7 +148,7 @@
       '<div class="reading-meta"><span>'+escape(book.type)+'</span><span>'+escape(book.platform)+'</span><span>'+escape(state.label)+'</span>'+
       (book.rating ? '<strong>'+escape(book.rating)+'</strong>' : '')+'</div>'+
       '<div class="reading-chips">'+book.topics.map(topic=>'<span class="reading-chip">'+escape(topic)+'</span>').join('')+'</div>'+
-      (state.percent === undefined ? '' : '<div class="reading-meter"><p><span>'+state.current+' / '+state.total+' 页</span><strong>'+state.percent+'%</strong></p><progress aria-label="阅读进度" value="'+state.percent+'" max="100"></progress></div>')+
+      (state.percent === undefined ? '' : '<div class="reading-meter"><p><span>'+(state.current ? state.current+' / '+state.total+' 页' : '阅读进度')+'</span><strong>'+state.percent+'%</strong></p><progress aria-label="阅读进度" value="'+state.percent+'" max="100"></progress></div>')+
       (book.review ? '<p class="reading-muted">'+escape(book.review)+'</p>' : '')+'</article>';
   }
   
@@ -243,7 +247,6 @@
       return;
     }
     
-    // 完整还原统计与筛选页面
     const rated = ratedCount();
     const ratingRows = ratings.map(value=>({value,label:value,count:books.filter(book=>book.rating===value).length}));
     const typeRows = choices('type').map(value=>({value,label:value,count:books.filter(book=>book.type===value).length})).sort((a,b)=>b.count-a.count);
@@ -327,40 +330,4 @@
     if(event.target.closest('[data-add]')) openEditor(null);
     if(event.target.closest('[data-cancel]')) form.hidden = true;
     
-    const bar = event.target.closest('[data-stat]');
-    if(bar) {
-      const {stat,value}=bar.dataset;
-      filters[stat]=filters[stat]===value?'':value;
-      const select = panel.querySelector('[data-filter="'+stat+'"]');
-      if(select) select.value = filters[stat];
-      renderResults();
-    }
-  });
-  
-  root.addEventListener('change', event => {
-    const key = event.target.dataset.filter;
-    if(key) { filters[key] = event.target.value; renderResults(); }
-  });
-  
-  root.addEventListener('input', event => {
-    if (event.target.id !== 'reading-search') return;
-    search = event.target.value;
-    renderResults();
-  });
-
-  render();
-  if (!localPreview) {
-    api().then(result => {
-      if (!Array.isArray(result.books)) throw new Error('接口返回格式不正确。');
-      books = result.books;
-    }).catch(failure => {
-      saved.textContent = '读取失败：' + failure.message;
-    }).finally(() => {
-      loading = false;
-      render();
-    });
-  }
-})();
-</script>
-</body>
-</html>
+   
