@@ -4,127 +4,70 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>我的读书库</title>
-<style>body{margin:0;padding:clamp(8px,3vw,32px);background:#181619}#reading-tabs{max-width:1080px;margin:auto}#reading-tabs button:disabled{opacity:.5;cursor:wait}</style>
 <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<style>
+  body{margin:0;padding:clamp(8px,3vw,32px);background:#181619}
+  #reading-tabs{max-width:1080px;margin:auto;color-scheme:dark;--ink:#f1e6e7;--muted:#cfb7ba;--rose:#dda5ae;--paper:#282426;--line:#4b3c41;color:var(--ink);background-color:#201e20;background-image:linear-gradient(#deabb00b 1px,transparent 1px),linear-gradient(90deg,#deabb00b 1px,transparent 1px);background-size:22px 22px;border-radius:16px;padding:clamp(14px,3vw,26px);font:15px/1.5 system-ui,sans-serif}
+  #reading-tabs *{box-sizing:border-box}
+  #reading-tabs h2,#reading-tabs h3,#reading-tabs p{margin:0}
+  #reading-tabs h2{font-size:1.65rem;font-family:Georgia,serif}
+  #reading-tabs .reading-toolbar,#reading-tabs .reading-card-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  #reading-tabs form{background:var(--paper);padding:14px;border-radius:12px;margin-bottom:12px;border:1px solid var(--line)}
+  #reading-tabs form[hidden]{display:none}
+  #reading-tabs .reading-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+  #reading-tabs form label{display:grid;gap:4px;margin-bottom:8px;min-width:0}
+  #reading-tabs input,#reading-tabs textarea,#reading-tabs select{width:100%;font:inherit;padding:8px;border-radius:8px;background:#242024;border:1px solid #68535a;color:var(--ink)}
+  #reading-tabs button{font:inherit;min-height:40px;border-radius:9px;padding:8px 12px;border:0;background:transparent;color:var(--rose);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  #reading-tabs button:hover{background:#3c2d32;color:#ffe3e7}
+  #reading-tabs .reading-nav{display:flex;flex-wrap:wrap;gap:5px;margin:16px 0;border-bottom:1px solid var(--line);padding-bottom:0}
+  #reading-tabs .reading-nav button{padding:8px 10px;border-radius:7px 7px 0 0;color:var(--muted)}
+  #reading-tabs .reading-nav button[aria-selected=true]{background:#563b45;color:#ffe4e9;box-shadow:inset 0 -2px var(--rose)}
+  #reading-tabs .reading-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #reading-tabs article{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;border-left:5px solid #a86776;min-width:0}
+  #reading-tabs .reading-meta{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:7px;font-size:0.9em}
+  #reading-tabs .reading-chips{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+  #reading-tabs .reading-chip{border-radius:20px;padding:2px 8px;background:#3d2c34;color:#efc1ca;font-size:0.85em}
+  #reading-tabs .reading-meter{margin-top:12px}
+  #reading-tabs .reading-meter p{display:flex;justify-content:space-between;gap:8px}
+  #reading-tabs progress{width:100%;height:10px;accent-color:var(--rose)}
+  #reading-tabs .reading-totals{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:10px;font-size:.875rem}
+  #reading-tabs .reading-muted{color:var(--muted)}
+  
+  /* 统计页专用样式 */
+  #reading-tabs .reading-dashboard{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;margin-bottom:20px}
+  #reading-tabs .reading-stat-panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+  #reading-tabs .reading-bars{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+  #reading-tabs .reading-bars button{width:100%;display:grid;grid-template-columns:4.3em minmax(24px,1fr) max-content;gap:8px;align-items:center;text-align:left;background:transparent;border:1px solid transparent;padding:5px 7px}
+  #reading-tabs .reading-bars button:hover,#reading-tabs .reading-bars button[aria-pressed=true]{background:#3b2932;border-color:#76515d;color:var(--ink)}
+  #reading-tabs .reading-bar-track{display:block;height:9px;background:#422f37;border-radius:8px}
+  #reading-tabs .reading-bar-fill{display:block;height:100%;border-radius:inherit;background:var(--bar,#bb8090)}
+  #reading-tabs .reading-r0{--bar:#f1b6c2}#reading-tabs .reading-r1{--bar:#dda0ae}#reading-tabs .reading-r2{--bar:#c08598}
+  #reading-tabs .reading-r3{--bar:#a67887}#reading-tabs .reading-r4{--bar:#946573}#reading-tabs .reading-r5{--bar:#a0949a}
+  #reading-tabs .reading-donut{display:grid;place-items:center;width:min(176px,70%);aspect-ratio:1;margin:12px auto}
+  #reading-tabs .reading-donut svg,#reading-tabs .reading-donut-center{grid-area:1/1}
+  #reading-tabs .reading-slice{fill:none;stroke-width:17;pointer-events:visibleStroke;cursor:pointer;transition:opacity .15s,stroke-width .15s}
+  #reading-tabs .reading-slice.is-muted{opacity:.35}
+  #reading-tabs .reading-slice:hover,#reading-tabs .reading-slice.is-selected{opacity:1;stroke-width:21}
+  #reading-tabs .reading-legend{list-style:none;padding:0;margin:0}
+  #reading-tabs .reading-legend button{display:grid;grid-template-columns:10px minmax(0,1fr) auto auto;gap:8px;align-items:center;width:100%;text-align:left;color:var(--ink)}
+  #reading-tabs .reading-swatch{width:9px;height:9px;border-radius:50%;background:var(--slice)}
+  #reading-tabs .reading-search{display:grid;gap:4px;margin-top:8px;max-width:360px}
+  #reading-tabs .reading-filters{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 12px}
+  #reading-tabs .reading-filters label{display:grid;gap:3px}
+  #reading-tabs #reading-filter-results{border-top:1px solid var(--line);padding-top:10px}
+  @media(max-width:650px){#reading-tabs .reading-dashboard{grid-template-columns:1fr}}
+  @media(max-width:520px){#reading-tabs .reading-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
-<style>
-#reading-tabs {color-scheme:light dark; background:light-dark(#f3f5ed,#1c2620); color:light-dark(#213629,#e3eee1); border-radius:16px; padding:clamp(14px,3vw,26px); font:15px/1.5 system-ui,sans-serif}
-#reading-tabs * {box-sizing:border-box}
-#reading-tabs h2,#reading-tabs h3,#reading-tabs p {margin:0} 
-#reading-tabs h2 {font-size:1.65rem}
-#reading-tabs .reading-toolbar,#reading-tabs .reading-card-heading {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-#reading-tabs form {background:light-dark(#fff,#29372d);padding:14px;border-radius:12px;margin-bottom:12px}
-#reading-tabs form[hidden] {display:none}
-#reading-tabs .reading-inputs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
-#reading-tabs form label {display:grid;gap:4px;margin-bottom:8px;min-width:0}
-#reading-tabs input,#reading-tabs textarea,#reading-tabs form select {width:100%;min-width:0;font:inherit;padding:8px;border-radius:8px;background:light-dark(#fff,#29372d);border:1px solid light-dark(#cfd9ce,#647968);color:inherit}
-#reading-tabs form [role=alert] {color:light-dark(#a52b35,#ffadb4)}
-#reading-tabs h3 {font-size:1.1rem}
-#reading-tabs .reading-muted {color:light-dark(#536859,#b8cbb9)}
-#reading-tabs .reading-nav {display:flex; flex-wrap:wrap; gap:6px; margin:16px 0}
-#reading-tabs button,#reading-tabs select {font:inherit; min-height:40px; border-radius:9px; padding:8px 12px; background:light-dark(#fff,#29372d); border:1px solid light-dark(#cfd9ce,#4e6252); color:inherit}
-#reading-tabs button[aria-selected=true] {background:light-dark(#28533b,#b4d8bc); color:light-dark(#fff,#172c1e); border-color:transparent}
-#reading-tabs .reading-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
-#reading-tabs article {background:light-dark(#fff,#29372d); border:1px solid light-dark(#dbe4d8,#425647); border-radius:12px; padding:14px; min-width:0}
-#reading-tabs .reading-meta {display:flex; flex-wrap:wrap; gap:6px 12px; margin-top:7px}
-#reading-tabs .reading-chips {display:flex; flex-wrap:wrap; gap:5px; margin:8px 0}
-#reading-tabs .reading-chip {border-radius:20px; padding:2px 8px; background:light-dark(#eaf1e6,#374e3a)}
-#reading-tabs .reading-meter {margin-top:12px}
-#reading-tabs .reading-meter p {display:flex; justify-content:space-between; gap:8px}
-#reading-tabs progress {width:100%; height:10px; accent-color:light-dark(#357b51,#9bccaa)}
-#reading-tabs .reading-totals {display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:10px;font-size:.875rem}
-#reading-tabs .reading-metric {white-space:nowrap}
-#reading-tabs .reading-metric strong {margin-inline-start:4px;font-variant-numeric:tabular-nums}
-#reading-tabs .reading-search {display:grid;gap:4px;margin-top:8px;max-width:360px}
-#reading-tabs .reading-filters {display:flex; flex-wrap:wrap; gap:10px; margin:8px 0 12px}
-#reading-tabs .reading-filters label {display:grid; gap:3px}
-#reading-tabs .reading-results {margin:0 0 8px}
-#reading-tabs .reading-dashboard {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;margin-bottom:20px}
-#reading-tabs .reading-stat-panel {background:light-dark(#fff,#29372d);border:1px solid light-dark(#dbe4d8,#425647);border-radius:14px;padding:16px;min-width:0}
-#reading-tabs .reading-stat-panel header {margin-bottom:10px}
-#reading-tabs .reading-bars {list-style:none;margin:0;padding:0;display:grid;gap:3px}
-#reading-tabs .reading-bars button {width:100%;display:grid;grid-template-columns:4.3em minmax(24px,1fr) max-content;gap:8px;align-items:center;text-align:left;background:transparent;border-color:transparent;padding:5px 7px}
-#reading-tabs .reading-bars button:hover,#reading-tabs .reading-bars button[aria-pressed=true] {background:light-dark(#edf4e9,#374e3a);border-color:light-dark(#cfd9ce,#637861)}
-#reading-tabs .reading-bar-track {display:block;height:9px;background:light-dark(#e9eee6,#405347);border-radius:8px}
-#reading-tabs .reading-bar-fill {display:block;height:100%;border-radius:inherit;background:var(--bar,light-dark(#4c8061,#a7cdb2))}
-#reading-tabs .reading-bars strong {font-variant-numeric:tabular-nums;font-weight:600}
-#reading-tabs .reading-r0 {--bar:light-dark(#985229,#e6a779)}
-#reading-tabs .reading-r1 {--bar:light-dark(#92731e,#e3c364)}
-#reading-tabs .reading-r2 {--bar:light-dark(#3d7753,#8dc8a0)}
-#reading-tabs .reading-r3 {--bar:light-dark(#466b9a,#96b8e4)}
-#reading-tabs .reading-r4 {--bar:light-dark(#735d81,#c7aacf)}
-#reading-tabs .reading-r5 {--bar:light-dark(#697669,#9bad9a)}
-#reading-tabs #reading-filter-results {border-top:1px solid light-dark(#dbe4d8,#425647);padding-top:10px}
-@media(max-width:650px) {#reading-tabs .reading-dashboard {grid-template-columns:1fr}}
-@media(max-width:520px) {#reading-tabs .reading-grid {grid-template-columns:1fr} #reading-tabs .reading-filters label {width:calc(50% - 5px)} #reading-tabs select {width:100%}}
-#reading-tabs {
-  color-scheme:dark;
-  --ink:#f1e6e7; --muted-rose:#cfb7ba; --rose:#dda5ae; --rose-deep:#a86776;
-  --paper:#282426; --line:#4b3c41;
-  color:var(--ink);
-  background-color:#201e20;
-  background-image:linear-gradient(#deabb00b 1px,transparent 1px),linear-gradient(90deg,#deabb00b 1px,transparent 1px);
-  background-size:22px 22px;
-}
-#reading-tabs .reading-brand {display:flex;align-items:center;gap:10px}
-#reading-tabs .reading-brand i,#reading-tabs .reading-brand svg {color:var(--rose)}
-#reading-tabs h2 {font-family:Georgia,"Songti SC","SimSun",serif;letter-spacing:.04em}
-#reading-tabs .reading-muted {color:var(--muted-rose)}
-#reading-tabs button {display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:6px;background:transparent;color:var(--rose)}
-#reading-tabs button:hover {background:#3c2d32;color:#ffe3e7}
-#reading-tabs button:focus-visible,#reading-tabs :is(input,select,textarea):focus-visible {outline:2px solid var(--rose);outline-offset:2px}
-#reading-tabs .reading-toolbar [data-add],#reading-tabs form button[type=submit] {background:var(--rose);color:#291e22;font-weight:650;border-radius:6px 6px 6px 2px}
-#reading-tabs .reading-toolbar [data-add]:hover,#reading-tabs form button[type=submit]:hover {background:#edbdc5}
-#reading-tabs .reading-nav {gap:5px;border-bottom:1px solid var(--line);padding-bottom:0}
-#reading-tabs .reading-nav button {padding:8px 10px;border-radius:7px 7px 0 0;color:var(--muted-rose)}
-#reading-tabs .reading-nav button[aria-selected=true] {background:#563b45;color:#ffe4e9;box-shadow:inset 0 -2px var(--rose)}
-#reading-tabs :is(article,form,.reading-stat-panel) {background:var(--paper);border:1px solid var(--line);border-radius:7px 11px 11px 7px}
-#reading-tabs article {border-left:5px solid var(--rose-deep);box-shadow:inset 2px 0 #503942}
-#reading-tabs .reading-card-heading h3 {display:flex;align-items:center;gap:7px}
-#reading-tabs .reading-card-heading h3 svg {color:var(--rose);flex-shrink:0}
-#reading-tabs [data-edit] {min-height:34px;padding:4px 6px}
-#reading-tabs .reading-chip {background:#3d2c34;color:#efc1ca}
-#reading-tabs :is(input,textarea,select),#reading-tabs form select {background:#242024;border:1px solid #68535a;color:var(--ink);border-radius:6px}
-#reading-tabs :is(input,textarea)::placeholder {color:#bd9ea6}
-#reading-tabs .reading-bars button {border:1px solid transparent}
-#reading-tabs .reading-bars button:hover,#reading-tabs .reading-bars button[aria-pressed=true] {background:#3b2932;border-color:#76515d;color:var(--ink)}
-#reading-tabs .reading-bars button {color:var(--ink)}
-#reading-tabs .reading-bar-track {background:#422f37}
-#reading-tabs .reading-bar-fill {background:var(--bar,#bb8090)}
-#reading-tabs .reading-r0 {--bar:#f1b6c2}
-#reading-tabs .reading-r1 {--bar:#dda0ae}
-#reading-tabs .reading-r2 {--bar:#c08598}
-#reading-tabs .reading-r3 {--bar:#a67887}
-#reading-tabs .reading-r4 {--bar:#946573}
-#reading-tabs .reading-r5 {--bar:#a0949a}
-#reading-tabs progress {accent-color:var(--rose)}
-#reading-tabs #reading-filter-results {border-color:var(--line)}
-#reading-tabs form [role=alert] {color:#ffb5c1}
-#reading-tabs .reading-donut {display:grid;place-items:center;width:min(176px,70%);aspect-ratio:1;margin:12px auto}
-#reading-tabs .reading-donut svg,#reading-tabs .reading-donut-center {grid-area:1/1}
-#reading-tabs .reading-donut svg {width:100%;height:auto;overflow:visible}
-#reading-tabs .reading-donut-center {display:grid;place-content:center;text-align:center;width:64%;min-width:0;pointer-events:none}
-#reading-tabs .reading-donut-center strong {font-size:1.5rem;line-height:1.2}
-#reading-tabs .reading-slice {fill:none;stroke-width:17;pointer-events:visibleStroke;cursor:pointer;transition:opacity .15s,stroke-width .15s}
-#reading-tabs .reading-slice.is-muted {opacity:.35}
-#reading-tabs .reading-slice:hover,#reading-tabs .reading-slice.is-selected {opacity:1;stroke-width:21}
-@media(prefers-reduced-motion:reduce) {#reading-tabs .reading-slice {transition:none}}
-#reading-tabs .reading-legend {list-style:none;padding:0;margin:0}
-#reading-tabs .reading-legend button {display:grid;grid-template-columns:10px minmax(0,1fr) auto auto;gap:8px;align-items:center;width:100%;text-align:left;color:var(--ink)}
-#reading-tabs .reading-legend button[aria-pressed=true] {background:#3b2932}
-#reading-tabs .reading-swatch {width:9px;height:9px;border-radius:50%;background:var(--slice)}
-#reading-tabs .reading-rating-details:not([hidden]) {border-top:1px solid var(--line);margin-top:10px;padding-top:9px}
-#reading-tabs .reading-rating-details p {margin-top:4px;overflow-wrap:anywhere}
-</style>
 <section id="reading-tabs" aria-label="我的读书库">
   <div class="reading-toolbar"><div class="reading-brand"><i data-lucide="library-big" aria-hidden="true"></i><h2>我的读书库</h2></div><button type="button" data-add><i data-lucide="book-plus" aria-hidden="true"></i>添加书籍</button></div>
-  <div class="reading-nav" role="tablist" aria-label="读书库视图">
+  <div class="reading-nav" role="tablist">
     <button id="reading-tab-active" type="button" role="tab" aria-selected="true" data-tab="active"><i data-lucide="book-open" aria-hidden="true"></i>正在读</button>
     <button id="reading-tab-queued" type="button" role="tab" aria-selected="false" data-tab="queued"><i data-lucide="bookmark" aria-hidden="true"></i>未开始</button>
     <button id="reading-tab-stats" type="button" role="tab" aria-selected="false" data-tab="stats"><i data-lucide="notebook-tabs" aria-hidden="true"></i>统计与筛选</button>
   </div>
-  <form id="reading-editor" hidden aria-labelledby="reading-editor-title">
+  <form id="reading-editor" hidden>
     <h3 id="reading-editor-title">添加书籍</h3>
     <div class="reading-inputs">
       <label>书名<input name="title" required></label>
@@ -133,18 +76,20 @@
       <label>平台<input name="platform" list="reading-platforms"></label>
       <label>主题<input name="topics" placeholder="多个主题用逗号分隔"></label>
       <label>评分<select name="rating"><option value="">未评分</option><option>夯</option><option>顶级</option><option>人上人</option><option>NPC</option><option>拉完了</option></select></label>
-      <label>阅读状态<input name="status" required aria-describedby="reading-status-help"></label>
+      <label>阅读状态<input name="status" required placeholder="例如 123/345 或 2"></label>
     </div>
     <datalist id="reading-types"><option value="小说"><option value="非虚构"><option value="哲学"></datalist>
     <datalist id="reading-platforms"><option value="微信读书"><option value="纸质书"><option value="Kindle"></datalist>
-    <p class="reading-muted" id="reading-status-help">0 未开始 · 1 已读完 · 2 永久阅读中 · 123/345 记录页码进度</p>
+    <p class="reading-muted">0 未开始 · 1 已读完 · 2 永久阅读中 · 123/345 记录页码进度</p>
     <label>简评<textarea name="review" rows="2"></textarea></label>
-    <p id="reading-error" role="alert"></p>
-    <button type="submit">保存</button>
-    <button type="button" data-cancel>取消</button>
+    <p id="reading-error" style="color:#ffb5c1" role="alert"></p>
+    <div style="display:flex; gap:10px">
+      <button type="submit" style="background:var(--rose);color:#291e22">保存</button>
+      <button type="button" data-cancel>取消</button>
+    </div>
   </form>
-  <p id="reading-saved" role="status"></p>
-  <div id="reading-content" role="tabpanel" aria-labelledby="reading-tab-active" aria-live="polite"></div>
+  <p id="reading-saved" style="color:var(--muted);margin-bottom:10px" role="status"></p>
+  <div id="reading-content" role="tabpanel" aria-live="polite"></div>
 </section>
 <script>
 (() => {
@@ -161,15 +106,19 @@
   const addButton = root.querySelector('[data-add]');
   const submitButton = form.querySelector('[type=submit]');
   const cancelButton = form.querySelector('[data-cancel]');
+  
   async function api(options) {
     const response = await fetch('/api/notion', options);
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || '接口请求失败（HTTP ' + response.status + '）。');
     return result;
   }
-  let books = localPreview ? [] : [];
+  
+  let books = [];
+  
   const ratings = ['夯','顶级','人上人','NPC','拉完了'];
   const typeColors = ['#e5a5b3','#ad758a','#cab0bd','#966e82','#ba8e79','#a98fbb'];
+  
   const status = book => {
     const value = String(book.status).trim();
     if (value === '0') return {group:'queued',label:'未开始'};
@@ -180,69 +129,37 @@
       const [,current,total] = match.map(Number);
       if (total > 0 && current <= total) return {group:'active',label:'正在读',current,total,percent:Math.round(current/total*1000)/10};
     }
-    if (!isNaN(value) && Number(value) > 2) {
-      return { group: 'active', label: '正在读', percent: Number(value) };
-    }
     return {group:'unknown',label:'状态待检查'};
   };
+  
   let tab = 'active';
   let search = '';
   const filters = {type:'',topics:'',platform:'',rating:'',group:''};
   const choices = key => [...new Set(books.flatMap(book=>book[key]).filter(Boolean))];
   const escape = value => String(value).replace(/[&<>"']/g, char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+  
   function card(book) {
     const state = status(book);
     return '<article><div class="reading-card-heading"><h3><i data-lucide="book-marked" aria-hidden="true"></i>'+escape(book.title)+'</h3><button type="button" data-edit="'+books.indexOf(book)+'"><i data-lucide="pen-line" aria-hidden="true"></i>编辑</button></div><p class="reading-muted">'+escape(book.author)+'</p>'+
       '<div class="reading-meta"><span>'+escape(book.type)+'</span><span>'+escape(book.platform)+'</span><span>'+escape(state.label)+'</span>'+
       (book.rating ? '<strong>'+escape(book.rating)+'</strong>' : '')+'</div>'+
       '<div class="reading-chips">'+book.topics.map(topic=>'<span class="reading-chip">'+escape(topic)+'</span>').join('')+'</div>'+
-      (state.percent === undefined ? '' : '<div class="reading-meter"><p><span>'+(state.current ? state.current+' / '+state.total+' 页' : '阅读进度')+'</span><strong>'+state.percent+'%</strong></p><progress aria-label="阅读进度" value="'+state.percent+'" max="100"></progress></div>')+
+      (state.percent === undefined ? '' : '<div class="reading-meter"><p><span>'+state.current+' / '+state.total+' 页</span><strong>'+state.percent+'%</strong></p><progress aria-label="阅读进度" value="'+state.percent+'" max="100"></progress></div>')+
       (book.review ? '<p class="reading-muted">'+escape(book.review)+'</p>' : '')+'</article>';
   }
+  
   function results(list) {
     return list.length ? '<div class="reading-grid">'+list.map(card).join('')+'</div>' : '<p class="reading-muted">没有符合条件的书。</p>';
   }
+  
   function field(key,label,options) {
     return '<label><span>'+label+'</span><select data-filter="'+key+'"><option value="">全部</option>'+
       options.map(option=>{const [value,text]=Array.isArray(option)?option:[option,option];return '<option value="'+escape(value)+'"'+(filters[key]===value?' selected':'')+'>'+escape(text)+'</option>';}).join('')+'</select></label>';
   }
-  function renderResults() {
-    const query = search.trim().toLocaleLowerCase();
-    const matching = books.filter(book=>
-      (!query || book.title.toLocaleLowerCase().includes(query) || book.author.toLocaleLowerCase().includes(query)) &&
-      Object.entries(filters).every(([key,value])=>
-      !value || (key==='group' ? status(book).group===value : key==='topics' ? book.topics.includes(value) :
-        key==='rating' && value==='unrated' ? !book.rating : key==='type' && value==='untyped' ? !book.type : book[key]===value)));
-    panel.querySelectorAll('button[data-stat]').forEach(button=>button.setAttribute('aria-pressed',String(filters[button.dataset.stat]===button.dataset.value)));
-    panel.querySelectorAll('.reading-slice').forEach(slice=>{
-      const selected = filters.type===slice.dataset.value;
-      slice.classList.toggle('is-selected',selected);
-      slice.classList.toggle('is-muted',Boolean(filters.type) && !selected);
-    });
-    const type = filters.type;
-    const typeCount = type ? books.filter(book=>type==='untyped' ? !book.type : book.type===type).length : books.length;
-    const donutVal = panel.querySelector('#reading-donut-value');
-    const donutLabel = panel.querySelector('#reading-donut-label');
-    if(donutVal) donutVal.textContent = type ? share(typeCount)+'%' : typeCount;
-    if(donutLabel) donutLabel.textContent = type==='untyped' ? '未分类' : type || '本书';
-    const details = panel.querySelector('#reading-rating-details');
-    const rating = filters.rating;
-    if(details) {
-      details.hidden = !rating;
-      if (rating) {
-        const ratedBooks = books.filter(book=>rating==='unrated' ? !book.rating : book.rating===rating);
-        const titles = ratedBooks.map(book=>'《'+escape(book.title)+'》').join('、');
-        details.innerHTML = '<strong>'+escape(rating==='unrated'?'未评分':rating)+' · '+ratedBooks.length+' 本'+
-          (rating==='unrated' ? '' : ' · 占已评分 '+share(ratedBooks.length,ratedCount())+'%')+'</strong>'+
-          '<p class="reading-muted">'+(titles || '这一档暂时没有书。')+'</p>';
-      }
-    }
-    const filterRes = panel.querySelector('#reading-filter-results');
-    if(filterRes) filterRes.innerHTML='<p class="reading-results">找到 '+matching.length+' 本</p>'+results(matching);
-    globalThis.lucide?.createIcons({attrs:{width:16,height:16}});
-  }
+  
   const ratedCount = () => books.filter(book=>book.rating).length;
   const share = (count,total=books.length) => total ? Math.round(count / total * 1000) / 10 : 0;
+  
   function distribution(rows,rated) {
     return '<section class="reading-stat-panel"><header><h3>评分分布</h3><p class="reading-muted">已评分 '+rated+' 本 · 条长表示占已评分书籍的比例</p></header>'+
       '<ul class="reading-bars">'+rows.map(({value,label,count},index)=>'<li><button type="button" data-stat="rating" data-value="'+escape(value)+'" aria-pressed="false" aria-label="'+escape(label)+'，'+count+' 本，占已评分 '+share(count,rated)+'%">'+
@@ -250,6 +167,7 @@
       '<button type="button" data-stat="rating" data-value="unrated" aria-pressed="false">未评分 '+(books.length-rated)+' 本</button>'+
       '<div class="reading-rating-details" id="reading-rating-details" aria-live="polite" hidden></div></section>';
   }
+  
   function typeDonut(rows) {
     let offset=0;
     const segments=rows.map(({value,count},index)=>{
@@ -264,12 +182,185 @@
         '<li><button type="button" data-stat="type" data-value="'+escape(value)+'" aria-pressed="false">'+
         '<span class="reading-swatch" aria-hidden="true" style="--slice:'+typeColors[index%typeColors.length]+'"></span><span>'+escape(label)+'</span><span>'+count+' 本</span><strong>'+share(count)+'%</strong></button></li>').join('')+'</ul></section>';
   }
+
+  function renderResults() {
+    const query = search.trim().toLocaleLowerCase();
+    const matching = books.filter(book=>
+      (!query || book.title.toLocaleLowerCase().includes(query) || book.author.toLocaleLowerCase().includes(query)) &&
+      Object.entries(filters).every(([key,value])=>
+      !value || (key==='group' ? status(book).group===value : key==='topics' ? book.topics.includes(value) :
+        key==='rating' && value==='unrated' ? !book.rating : key==='type' && value==='untyped' ? !book.type : book[key]===value)));
+        
+    const ratingsPanel = panel.querySelectorAll('button[data-stat]');
+    if(ratingsPanel.length) {
+      ratingsPanel.forEach(button=>button.setAttribute('aria-pressed',String(filters[button.dataset.stat]===button.dataset.value)));
+      panel.querySelectorAll('.reading-slice').forEach(slice=>{
+        const selected = filters.type===slice.dataset.value;
+        slice.classList.toggle('is-selected',selected);
+        slice.classList.toggle('is-muted',Boolean(filters.type) && !selected);
+      });
+      const type = filters.type;
+      const typeCount = type ? books.filter(book=>type==='untyped' ? !book.type : book.type===type).length : books.length;
+      const donutVal = panel.querySelector('#reading-donut-value');
+      const donutLabel = panel.querySelector('#reading-donut-label');
+      if(donutVal) donutVal.textContent = type ? share(typeCount)+'%' : typeCount;
+      if(donutLabel) donutLabel.textContent = type==='untyped' ? '未分类' : type || '本书';
+      const details = panel.querySelector('#reading-rating-details');
+      const rating = filters.rating;
+      if(details) {
+        details.hidden = !rating;
+        if (rating) {
+          const ratedBooks = books.filter(book=>rating==='unrated' ? !book.rating : book.rating===rating);
+          const titles = ratedBooks.map(book=>'《'+escape(book.title)+'》').join('、');
+          details.innerHTML = '<strong>'+escape(rating==='unrated'?'未评分':rating)+' · '+ratedBooks.length+' 本'+
+            (rating==='unrated' ? '' : ' · 占已评分 '+share(ratedBooks.length,ratedCount())+'%')+'</strong>'+
+            '<p class="reading-muted">'+(titles || '这一档暂时没有书。')+'</p>';
+        }
+      }
+    }
+    
+    const filterRes = panel.querySelector('#reading-filter-results');
+    if(filterRes) filterRes.innerHTML='<p class="reading-results">找到 '+matching.length+' 本</p>'+results(matching);
+    globalThis.lucide?.createIcons({attrs:{width:16,height:16}});
+  }
+
   function render() {
     root.querySelectorAll('[data-tab]').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.tab===tab)));
-    panel.setAttribute('aria-labelledby','reading-tab-'+tab);
     addButton.disabled = loading || saving;
     if (loading) {
       panel.textContent = '正在加载 Notion 书库…';
       return;
     }
-    if
+    
+    if(tab !== 'stats') {
+      panel.innerHTML = results(books.filter(book => {
+        const state = status(book);
+        if(tab === 'active') return state.group === 'active';
+        if(tab === 'queued') return state.group === 'queued';
+        return false;
+      }));
+      globalThis.lucide?.createIcons({attrs:{width:16,height:16}});
+      return;
+    }
+    
+    // 完整还原统计与筛选页面
+    const rated = ratedCount();
+    const ratingRows = ratings.map(value=>({value,label:value,count:books.filter(book=>book.rating===value).length}));
+    const typeRows = choices('type').map(value=>({value,label:value,count:books.filter(book=>book.type===value).length})).sort((a,b)=>b.count-a.count);
+    const untyped = books.filter(book=>!book.type).length;
+    if (untyped) typeRows.push({value:'untyped',label:'未分类',count:untyped});
+    panel.innerHTML='<div class="reading-totals reading-muted">'+[['全部',books.length],['已读完','finished'],['正在读','active'],['未开始','queued']]
+      .map(([label,value])=>'<span class="reading-metric">'+label+'<strong>'+(typeof value==='number'?value:books.filter(book=>status(book).group===value).length)+' 本</strong></span>').join('')+'</div>'+
+      '<div class="reading-dashboard">'+distribution(ratingRows,rated)+
+      typeDonut(typeRows)+'</div>'+
+      '<h3>筛选书籍</h3><label class="reading-search"><span>搜索书名或作者</span><input id="reading-search" type="search" value="'+escape(search)+'" placeholder="例如 石黑一雄"></label>'+
+      '<div class="reading-filters">'+field('group','阅读状态',[['finished','已读完'],['active','正在读'],['queued','未开始']])+
+      field('type','类型',typeRows.map(row=>[row.value,row.label]))+field('topics','主题',choices('topics'))+field('platform','平台',choices('platform'))+
+      field('rating','评分',[...ratings,['unrated','未评分']])+'</div><div id="reading-filter-results"></div>';
+    renderResults();
+  }
+  
+  function openEditor(index) {
+    if (loading || saving) return;
+    editing = index;
+    const book = books[index];
+    form.reset();
+    for (const key of ['title','author','type','platform','rating','review','status']) {
+      form.elements.namedItem(key).value = book?.[key] ?? (key==='status' ? '0' : '');
+    }
+    form.elements.namedItem('topics').value = book?.topics.join('，') ?? '';
+    root.querySelector('#reading-editor-title').textContent = book ? '编辑书籍' : '添加书籍';
+    error.textContent = '';
+    saved.textContent = '';
+    form.hidden = false;
+    form.elements.namedItem('title').focus();
+  }
+  
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (saving) return;
+    const input = new FormData(form);
+    const value = key => String(input.get(key) ?? '').trim();
+    const book = {
+      id: books[editing]?.id,
+      title: value('title'), author: value('author'), type: value('type'), platform: value('platform'),
+      rating: value('rating'), review: value('review'), status: value('status').replace(/／/g,'/'),
+      topics: [...new Set(value('topics').split(/[,，、]/).map(topic => topic.trim()).filter(Boolean))],
+    };
+    const group = status(book).group;
+    if (!book.title || group === 'unknown') {
+      error.textContent = !book.title ? '请填写书名。' : '请输入 0、1、2 或当前页/总页数。';
+      return;
+    }
+    let stored = book;
+    saving = true;
+    submitButton.disabled = cancelButton.disabled = addButton.disabled = true;
+    error.textContent = '';
+    try {
+      if (!localPreview) {
+        const result = await api({
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(book),
+        });
+        stored = result.book;
+      }
+    } catch (failure) {
+      error.textContent = '保存失败：' + failure.message;
+      return;
+    } finally {
+      saving = false;
+      submitButton.disabled = cancelButton.disabled = addButton.disabled = false;
+    }
+    if (editing === null) books.push(stored);
+    else books[editing] = stored;
+    form.hidden = true;
+    saved.textContent = '已保存《' + book.title + '》';
+    render();
+  });
+  
+  root.addEventListener('click', event => {
+    const button = event.target.closest('[data-tab]');
+    if(button) { tab = button.dataset.tab; render(); }
+    const edit = event.target.closest('[data-edit]');
+    if(edit) openEditor(Number(edit.dataset.edit));
+    if(event.target.closest('[data-add]')) openEditor(null);
+    if(event.target.closest('[data-cancel]')) form.hidden = true;
+    
+    const bar = event.target.closest('[data-stat]');
+    if(bar) {
+      const {stat,value}=bar.dataset;
+      filters[stat]=filters[stat]===value?'':value;
+      const select = panel.querySelector('[data-filter="'+stat+'"]');
+      if(select) select.value = filters[stat];
+      renderResults();
+    }
+  });
+  
+  root.addEventListener('change', event => {
+    const key = event.target.dataset.filter;
+    if(key) { filters[key] = event.target.value; renderResults(); }
+  });
+  
+  root.addEventListener('input', event => {
+    if (event.target.id !== 'reading-search') return;
+    search = event.target.value;
+    renderResults();
+  });
+
+  render();
+  if (!localPreview) {
+    api().then(result => {
+      if (!Array.isArray(result.books)) throw new Error('接口返回格式不正确。');
+      books = result.books;
+    }).catch(failure => {
+      saved.textContent = '读取失败：' + failure.message;
+    }).finally(() => {
+      loading = false;
+      render();
+    });
+  }
+})();
+</script>
+</body>
+</html>
