@@ -32,10 +32,10 @@ function readText(property) {
 
 function readBook(page) {
   const p = page.properties;
+  
+  // 适配：读取数字状态
   const statusProp = p['阅读状态'];
   let statusText = '';
-  
-  // 兼容读取数字或文本
   if (statusProp?.type === 'number') {
     statusText = statusProp.number === null ? '' : String(statusProp.number);
   } else if (statusProp?.type === 'rich_text') {
@@ -73,29 +73,24 @@ async function queryBooks(databaseId) {
 
 function readInput(body) {
   const text = key => typeof body?.[key] === 'string' ? body[key].trim() : '';
-  const book = {
+  return {
     id: text('id'),
     title: text('title'),
     author: text('author'),
     type: text('type'),
-    topics: Array.isArray(body?.topics)
-      ? [...new Set(body.topics.filter(value => typeof value === 'string').map(value => value.trim()).filter(Boolean))]
-      : [],
+    topics: Array.isArray(body?.topics) ? body.topics : [],
     platform: text('platform'),
     rating: text('rating'),
     review: text('review'),
     status: text('status').replace(/／/g, '/'),
   };
-  if (!book.title) throw fail(400, '请填写书名。');
-  if (book.rating && !RATINGS.includes(book.rating)) throw fail(400, '不支持此评分。');
-  return book;
 }
 
 function toProperties(book) {
   const text = value => value ? [{ text: { content: value } }] : [];
   const select = value => value ? { name: value } : null;
   
-  // 计算你的“阅读状态”数字
+  // 适配：把你输入的 123/345 转成数字存进去
   let statusNumber = null;
   if (['0', '1', '2'].includes(book.status)) {
     statusNumber = parseInt(book.status, 10);
@@ -104,32 +99,31 @@ function toProperties(book) {
     if (match) {
       const current = Number(match[1]);
       const total = Number(match[2]);
-      if (total > 0) statusNumber = Math.round((current / total) * 100); // 自动算百分比
+      if (total > 0) statusNumber = Math.round((current / total) * 100);
     }
   }
 
   return {
-    '书名': { rich_text: text(book.title) }, 
+    '书名': { rich_text: text(book.title) }, // 适配你的 rich_text 书名
     '作者': { rich_text: text(book.author) },
     '类型': { select: select(book.type) },
     '主题': { multi_select: book.topics.map(name => ({ name })) },
     '平台': { select: select(book.platform) },
     '评分': { select: select(book.rating) },
     '简评': { rich_text: text(book.review) },
-    '阅读状态': { number: statusNumber },
+    '阅读状态': { number: statusNumber }, // 适配你的 number 字段
   };
 }
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET' && req.method !== 'POST') {
-    res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ error: '不支持的请求方法。' });
   }
 
   const databaseId = process.env.NOTION_DATABASE_ID?.trim();
   if (!process.env.NOTION_TOKEN?.trim() || !databaseId) {
-    return res.status(500).json({ error: '请配置 NOTION_TOKEN 和 NOTION_DATABASE_ID。' });
+    return res.status(500).json({ error: '请配置环境变量。' });
   }
 
   try {
@@ -148,6 +142,6 @@ module.exports = async function handler(req, res) {
     }
     return res.status(200).json({ book: readBook(page) });
   } catch (error) {
-    return res.status(error.status ?? 502).json({ error: error.status ? error.message : '连接 Notion 失败，请稍后再试。' });
+    return res.status(error.status ?? 502).json({ error: error.message });
   }
 };
