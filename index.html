@@ -32,6 +32,30 @@
   #reading-tabs progress{width:100%;height:10px;accent-color:var(--rose)}
   #reading-tabs .reading-totals{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:10px;font-size:.875rem}
   #reading-tabs .reading-muted{color:var(--muted)}
+  
+  /* 统计页专用样式 */
+  #reading-tabs .reading-dashboard{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;margin-bottom:20px}
+  #reading-tabs .reading-stat-panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+  #reading-tabs .reading-bars{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+  #reading-tabs .reading-bars button{width:100%;display:grid;grid-template-columns:4.3em minmax(24px,1fr) max-content;gap:8px;align-items:center;text-align:left;background:transparent;border:1px solid transparent;padding:5px 7px}
+  #reading-tabs .reading-bars button:hover,#reading-tabs .reading-bars button[aria-pressed=true]{background:#3b2932;border-color:#76515d;color:var(--ink)}
+  #reading-tabs .reading-bar-track{display:block;height:9px;background:#422f37;border-radius:8px}
+  #reading-tabs .reading-bar-fill{display:block;height:100%;border-radius:inherit;background:var(--bar,#bb8090)}
+  #reading-tabs .reading-r0{--bar:#f1b6c2}#reading-tabs .reading-r1{--bar:#dda0ae}#reading-tabs .reading-r2{--bar:#c08598}
+  #reading-tabs .reading-r3{--bar:#a67887}#reading-tabs .reading-r4{--bar:#946573}#reading-tabs .reading-r5{--bar:#a0949a}
+  #reading-tabs .reading-donut{display:grid;place-items:center;width:min(176px,70%);aspect-ratio:1;margin:12px auto}
+  #reading-tabs .reading-donut svg,#reading-tabs .reading-donut-center{grid-area:1/1}
+  #reading-tabs .reading-slice{fill:none;stroke-width:17;pointer-events:visibleStroke;cursor:pointer;transition:opacity .15s,stroke-width .15s}
+  #reading-tabs .reading-slice.is-muted{opacity:.35}
+  #reading-tabs .reading-slice:hover,#reading-tabs .reading-slice.is-selected{opacity:1;stroke-width:21}
+  #reading-tabs .reading-legend{list-style:none;padding:0;margin:0}
+  #reading-tabs .reading-legend button{display:grid;grid-template-columns:10px minmax(0,1fr) auto auto;gap:8px;align-items:center;width:100%;text-align:left;color:var(--ink)}
+  #reading-tabs .reading-swatch{width:9px;height:9px;border-radius:50%;background:var(--slice)}
+  #reading-tabs .reading-search{display:grid;gap:4px;margin-top:8px;max-width:360px}
+  #reading-tabs .reading-filters{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 12px}
+  #reading-tabs .reading-filters label{display:grid;gap:3px}
+  #reading-tabs #reading-filter-results{border-top:1px solid var(--line);padding-top:10px}
+  @media(max-width:650px){#reading-tabs .reading-dashboard{grid-template-columns:1fr}}
   @media(max-width:520px){#reading-tabs .reading-grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -39,7 +63,6 @@
 <section id="reading-tabs" aria-label="我的读书库">
   <div class="reading-toolbar"><div class="reading-brand"><i data-lucide="library-big" aria-hidden="true"></i><h2>我的读书库</h2></div><button type="button" data-add><i data-lucide="book-plus" aria-hidden="true"></i>添加书籍</button></div>
   <div class="reading-nav" role="tablist">
-    <!-- 重点：这里默认选中 active -->
     <button id="reading-tab-active" type="button" role="tab" aria-selected="true" data-tab="active"><i data-lucide="book-open" aria-hidden="true"></i>正在读</button>
     <button id="reading-tab-queued" type="button" role="tab" aria-selected="false" data-tab="queued"><i data-lucide="bookmark" aria-hidden="true"></i>未开始</button>
     <button id="reading-tab-stats" type="button" role="tab" aria-selected="false" data-tab="stats"><i data-lucide="notebook-tabs" aria-hidden="true"></i>统计与筛选</button>
@@ -94,6 +117,8 @@
   let books = [];
   
   const ratings = ['夯','顶级','人上人','NPC','拉完了'];
+  const typeColors = ['#e5a5b3','#ad758a','#cab0bd','#966e82','#ba8e79','#a98fbb'];
+  
   const status = book => {
     const value = String(book.status).trim();
     if (value === '0') return {group:'queued',label:'未开始'};
@@ -107,7 +132,7 @@
     return {group:'unknown',label:'状态待检查'};
   };
   
-  let tab = 'active'; // 默认激活“正在读”
+  let tab = 'active';
   let search = '';
   const filters = {type:'',topics:'',platform:'',rating:'',group:''};
   const choices = key => [...new Set(books.flatMap(book=>book[key]).filter(Boolean))];
@@ -127,6 +152,78 @@
     return list.length ? '<div class="reading-grid">'+list.map(card).join('')+'</div>' : '<p class="reading-muted">没有符合条件的书。</p>';
   }
   
+  function field(key,label,options) {
+    return '<label><span>'+label+'</span><select data-filter="'+key+'"><option value="">全部</option>'+
+      options.map(option=>{const [value,text]=Array.isArray(option)?option:[option,option];return '<option value="'+escape(value)+'"'+(filters[key]===value?' selected':'')+'>'+escape(text)+'</option>';}).join('')+'</select></label>';
+  }
+  
+  const ratedCount = () => books.filter(book=>book.rating).length;
+  const share = (count,total=books.length) => total ? Math.round(count / total * 1000) / 10 : 0;
+  
+  function distribution(rows,rated) {
+    return '<section class="reading-stat-panel"><header><h3>评分分布</h3><p class="reading-muted">已评分 '+rated+' 本 · 条长表示占已评分书籍的比例</p></header>'+
+      '<ul class="reading-bars">'+rows.map(({value,label,count},index)=>'<li><button type="button" data-stat="rating" data-value="'+escape(value)+'" aria-pressed="false" aria-label="'+escape(label)+'，'+count+' 本，占已评分 '+share(count,rated)+'%">'+
+        '<span>'+escape(label)+'</span><span class="reading-bar-track" aria-hidden="true"><span class="reading-bar-fill reading-r'+index+'" style="width:'+(rated ? count/rated*100 : 0)+'%"></span></span><strong>'+count+' 本</strong></button></li>').join('')+'</ul>'+
+      '<button type="button" data-stat="rating" data-value="unrated" aria-pressed="false">未评分 '+(books.length-rated)+' 本</button>'+
+      '<div class="reading-rating-details" id="reading-rating-details" aria-live="polite" hidden></div></section>';
+  }
+  
+  function typeDonut(rows) {
+    let offset=0;
+    const segments=rows.map(({value,count},index)=>{
+      const percent=count/books.length*100;
+      const slice='<circle class="reading-slice" data-stat="type" data-value="'+escape(value)+'" cx="50" cy="50" r="40" pathLength="100" stroke="'+typeColors[index%typeColors.length]+'" stroke-dasharray="'+percent+' '+(100-percent)+'" stroke-dashoffset="'+(-offset)+'"/>';
+      offset+=percent;
+      return slice;
+    }).join('');
+    return '<section class="reading-stat-panel"><header><h3>书籍类型</h3><p class="reading-muted">点击扇区或图例筛选书籍</p></header>'+
+      '<div class="reading-donut" aria-hidden="true"><svg viewBox="0 0 100 100" focusable="false"><g transform="rotate(-90 50 50)">'+segments+'</g></svg><div class="reading-donut-center"><div><strong id="reading-donut-value"></strong><p class="reading-muted" id="reading-donut-label"></p></div></div></div>'+
+      '<ul class="reading-legend" aria-label="书籍类型比例">'+rows.map(({value,label,count},index)=>
+        '<li><button type="button" data-stat="type" data-value="'+escape(value)+'" aria-pressed="false">'+
+        '<span class="reading-swatch" aria-hidden="true" style="--slice:'+typeColors[index%typeColors.length]+'"></span><span>'+escape(label)+'</span><span>'+count+' 本</span><strong>'+share(count)+'%</strong></button></li>').join('')+'</ul></section>';
+  }
+
+  function renderResults() {
+    const query = search.trim().toLocaleLowerCase();
+    const matching = books.filter(book=>
+      (!query || book.title.toLocaleLowerCase().includes(query) || book.author.toLocaleLowerCase().includes(query)) &&
+      Object.entries(filters).every(([key,value])=>
+      !value || (key==='group' ? status(book).group===value : key==='topics' ? book.topics.includes(value) :
+        key==='rating' && value==='unrated' ? !book.rating : key==='type' && value==='untyped' ? !book.type : book[key]===value)));
+        
+    const ratingsPanel = panel.querySelectorAll('button[data-stat]');
+    if(ratingsPanel.length) {
+      ratingsPanel.forEach(button=>button.setAttribute('aria-pressed',String(filters[button.dataset.stat]===button.dataset.value)));
+      panel.querySelectorAll('.reading-slice').forEach(slice=>{
+        const selected = filters.type===slice.dataset.value;
+        slice.classList.toggle('is-selected',selected);
+        slice.classList.toggle('is-muted',Boolean(filters.type) && !selected);
+      });
+      const type = filters.type;
+      const typeCount = type ? books.filter(book=>type==='untyped' ? !book.type : book.type===type).length : books.length;
+      const donutVal = panel.querySelector('#reading-donut-value');
+      const donutLabel = panel.querySelector('#reading-donut-label');
+      if(donutVal) donutVal.textContent = type ? share(typeCount)+'%' : typeCount;
+      if(donutLabel) donutLabel.textContent = type==='untyped' ? '未分类' : type || '本书';
+      const details = panel.querySelector('#reading-rating-details');
+      const rating = filters.rating;
+      if(details) {
+        details.hidden = !rating;
+        if (rating) {
+          const ratedBooks = books.filter(book=>rating==='unrated' ? !book.rating : book.rating===rating);
+          const titles = ratedBooks.map(book=>'《'+escape(book.title)+'》').join('、');
+          details.innerHTML = '<strong>'+escape(rating==='unrated'?'未评分':rating)+' · '+ratedBooks.length+' 本'+
+            (rating==='unrated' ? '' : ' · 占已评分 '+share(ratedBooks.length,ratedCount())+'%')+'</strong>'+
+            '<p class="reading-muted">'+(titles || '这一档暂时没有书。')+'</p>';
+        }
+      }
+    }
+    
+    const filterRes = panel.querySelector('#reading-filter-results');
+    if(filterRes) filterRes.innerHTML='<p class="reading-results">找到 '+matching.length+' 本</p>'+results(matching);
+    globalThis.lucide?.createIcons({attrs:{width:16,height:16}});
+  }
+
   function render() {
     root.querySelectorAll('[data-tab]').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.tab===tab)));
     addButton.disabled = loading || saving;
@@ -134,8 +231,8 @@
       panel.textContent = '正在加载 Notion 书库…';
       return;
     }
+    
     if(tab !== 'stats') {
-      // 渲染“正在读”或“未开始”
       panel.innerHTML = results(books.filter(book => {
         const state = status(book);
         if(tab === 'active') return state.group === 'active';
@@ -146,8 +243,21 @@
       return;
     }
     
-    // 简单的占位（为了避免代码过长被截断，这里保留统计页面的最简版本）
-    panel.innerHTML = '<p class="reading-muted">统计与筛选功能开发中，可切换回“正在读”查看书籍。</p>';
+    // 完整还原统计与筛选页面
+    const rated = ratedCount();
+    const ratingRows = ratings.map(value=>({value,label:value,count:books.filter(book=>book.rating===value).length}));
+    const typeRows = choices('type').map(value=>({value,label:value,count:books.filter(book=>book.type===value).length})).sort((a,b)=>b.count-a.count);
+    const untyped = books.filter(book=>!book.type).length;
+    if (untyped) typeRows.push({value:'untyped',label:'未分类',count:untyped});
+    panel.innerHTML='<div class="reading-totals reading-muted">'+[['全部',books.length],['已读完','finished'],['正在读','active'],['未开始','queued']]
+      .map(([label,value])=>'<span class="reading-metric">'+label+'<strong>'+(typeof value==='number'?value:books.filter(book=>status(book).group===value).length)+' 本</strong></span>').join('')+'</div>'+
+      '<div class="reading-dashboard">'+distribution(ratingRows,rated)+
+      typeDonut(typeRows)+'</div>'+
+      '<h3>筛选书籍</h3><label class="reading-search"><span>搜索书名或作者</span><input id="reading-search" type="search" value="'+escape(search)+'" placeholder="例如 石黑一雄"></label>'+
+      '<div class="reading-filters">'+field('group','阅读状态',[['finished','已读完'],['active','正在读'],['queued','未开始']])+
+      field('type','类型',typeRows.map(row=>[row.value,row.label]))+field('topics','主题',choices('topics'))+field('platform','平台',choices('platform'))+
+      field('rating','评分',[...ratings,['unrated','未评分']])+'</div><div id="reading-filter-results"></div>';
+    renderResults();
   }
   
   function openEditor(index) {
@@ -216,6 +326,26 @@
     if(edit) openEditor(Number(edit.dataset.edit));
     if(event.target.closest('[data-add]')) openEditor(null);
     if(event.target.closest('[data-cancel]')) form.hidden = true;
+    
+    const bar = event.target.closest('[data-stat]');
+    if(bar) {
+      const {stat,value}=bar.dataset;
+      filters[stat]=filters[stat]===value?'':value;
+      const select = panel.querySelector('[data-filter="'+stat+'"]');
+      if(select) select.value = filters[stat];
+      renderResults();
+    }
+  });
+  
+  root.addEventListener('change', event => {
+    const key = event.target.dataset.filter;
+    if(key) { filters[key] = event.target.value; renderResults(); }
+  });
+  
+  root.addEventListener('input', event => {
+    if (event.target.id !== 'reading-search') return;
+    search = event.target.value;
+    renderResults();
   });
 
   render();
