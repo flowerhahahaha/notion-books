@@ -148,37 +148,33 @@
 </section>
 <script>
 (() => {
+  // 修复点：提前声明变量
+  const localPreview = location.protocol === 'file:';
+  let loading = !localPreview;
+
   const root = document.getElementById('reading-tabs');
   const panel = root.querySelector('#reading-content');
   const form = root.querySelector('#reading-editor');
   const saved = root.querySelector('#reading-saved');
   const error = root.querySelector('#reading-error');
   let editing = null;
-  let loading = !localPreview;
   let saving = false;
   const addButton = root.querySelector('[data-add]');
   const submitButton = form.querySelector('[type=submit]');
   const cancelButton = form.querySelector('[data-cancel]');
+  
   async function api(options) {
     const response = await fetch('/api/notion', options);
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || '接口请求失败（HTTP ' + response.status + '）。');
     return result;
   }
-  const localPreview = location.protocol === 'file:';
+  
   let books = localPreview ? [
     {title:'克拉拉与太阳',author:'石黑一雄',type:'小说',topics:['人工智能','人性'],platform:'微信读书',rating:'',review:'想看看克拉拉怎么理解人类。',status:'123/345'},
     {title:'道德经',author:'老子',type:'哲学',topics:['处世','古典'],platform:'纸质书',rating:'',review:'适合隔一段时间翻几章。',status:'2'},
-    {title:'置身事内',author:'兰小欢',type:'非虚构',topics:['经济','社会'],platform:'微信读书',rating:'',review:'',status:'0'},
-    {title:'献给阿尔吉侬的花束',author:'丹尼尔·凯斯',type:'小说',topics:['人性','成长'],platform:'纸质书',rating:'',review:'',status:'0'},
-    {title:'小王子',author:'安托万·德·圣埃克苏佩里',type:'小说',topics:['成长','关系'],platform:'纸质书',rating:'夯',review:'每次重读，记住的句子都不同。',status:'1'},
-    {title:'也许你该找个人聊聊',author:'洛莉·戈特利布',type:'非虚构',topics:['心理','关系'],platform:'微信读书',rating:'顶级',review:'喜欢作者写自己接受咨询的部分。',status:'1'},
-    {title:'月亮与六便士',author:'威廉·萨默塞特·毛姆',type:'小说',topics:['艺术','人生选择'],platform:'微信读书',rating:'人上人',review:'故事有劲，主人公很难喜欢。',status:'1'},
-    {title:'活着',author:'余华',type:'小说',topics:['亲情','人生'],platform:'纸质书',rating:'夯',review:'文字很朴素，读完后劲很大。',status:'1'},
-    {title:'长日将尽',author:'石黑一雄',type:'小说',topics:['记忆','人生选择'],platform:'微信读书',rating:'顶级',review:'克制的叙述里藏着很多遗憾。',status:'1'},
-    {title:'山茶文具店',author:'小川糸',type:'小说',topics:['生活','关系'],platform:'纸质书',rating:'NPC',review:'读起来轻松，故事留给我的印象不多。',status:'1'},
-    {title:'毫无意义的工作',author:'大卫·格雷伯',type:'非虚构',topics:['工作','社会'],platform:'微信读书',rating:'人上人',review:'有意思的观察，有些论述略重复。',status:'1'},
   ] : [];
+  
   const ratings = ['夯','顶级','人上人','NPC','拉完了'];
   const typeColors = ['#e5a5b3','#ad758a','#cab0bd','#966e82','#ba8e79','#a98fbb'];
   const status = book => {
@@ -198,6 +194,7 @@
   const filters = {type:'',topics:'',platform:'',rating:'',group:''};
   const choices = key => [...new Set(books.flatMap(book=>book[key]).filter(Boolean))];
   const escape = value => String(value).replace(/[&<>"']/g, char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+  
   function card(book) {
     const state = status(book);
     return '<article><div class="reading-card-heading"><h3><i data-lucide="book-marked" aria-hidden="true"></i>'+escape(book.title)+'</h3><button type="button" data-edit="'+books.indexOf(book)+'"><i data-lucide="pen-line" aria-hidden="true"></i>编辑</button></div><p class="reading-muted">'+escape(book.author)+'</p>'+
@@ -374,7 +371,7 @@
   });
   root.addEventListener('change',event=>{
     const key=event.target.dataset.filter;
-    if(key) {filters[key]=event.target.value; renderResults();}
+    if(key) {filters[key]=event.target.value;renderResults();}
   });
   root.addEventListener('input',event=>{
     if (event.target.id!=='reading-search') return;
