@@ -71,12 +71,7 @@ async function queryBooks(databaseId) {
   return books;
 }
 
-function readInput(input) {
-  let body = input;
-  if (typeof body === 'string') {
-    try { body = JSON.parse(body); }
-    catch { throw fail(400, '请求体格式有误。'); }
-  }
+function readInput(body) {
   const text = key => typeof body?.[key] === 'string' ? body[key].trim() : '';
   const book = {
     id: text('id'),
@@ -100,12 +95,11 @@ function toProperties(book) {
   const text = value => value ? [{ text: { content: value } }] : [];
   const select = value => value ? { name: value } : null;
   
-  // 计算要存入 Notion 数字字段的值
+  // 把文本状态转成数字存进 Notion
   let statusNumber = null;
   if (['0', '1', '2'].includes(book.status)) {
     statusNumber = parseInt(book.status, 10);
   } else {
-    // 如果是 123/345 格式，换算成百分比（比如 36）存入 Notion 数字字段
     const match = /^(\d+)\s*\/\s*(\d+)$/.exec(book.status);
     if (match) {
       const current = Number(match[1]);
@@ -115,14 +109,14 @@ function toProperties(book) {
   }
 
   return {
-    '书名': { rich_text: text(book.title) }, // 适配你的 rich_text 标题
+    '书名': { rich_text: text(book.title) }, 
     '作者': { rich_text: text(book.author) },
     '类型': { select: select(book.type) },
     '主题': { multi_select: book.topics.map(name => ({ name })) },
     '平台': { select: select(book.platform) },
     '评分': { select: select(book.rating) },
     '简评': { rich_text: text(book.review) },
-    '阅读状态': { number: statusNumber }, // 适配你的 number 字段
+    '阅读状态': { number: statusNumber },
   };
 }
 
